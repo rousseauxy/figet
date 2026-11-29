@@ -7,7 +7,15 @@ using FiGet.Domain.Entities;
 namespace FiGet.Application.Accounts;
 
 /// <summary>Who is asking for an account change, as far as the rules below care.</summary>
-public sealed record AccountActor(int Key, UserRole Role);
+public sealed record AccountActor(int Key, UserRole Role)
+{
+    /// <summary>
+    /// A service token with the admin scope, calling the management API. It is no account (key 0 is none), and it is held
+    /// to what an admin may do, which <see cref="AccountService.CanManage"/> limits to plain users: it can never change an
+    /// admin or a super admin, nor make one.
+    /// </summary>
+    public static AccountActor ServiceToken { get; } = new(0, UserRole.Admin);
+}
 
 public enum SignInStatus
 {

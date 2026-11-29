@@ -6,6 +6,7 @@
 @inject IUserStore Users
 @inject IOidcProviderStore Providers
 @inject IFeedPermissionStore Permissions
+@inject FiGet.Application.Accounts.GroupAdminService GroupAdmin
 @inject FiGet.Http.AuditLog Audit
 
 <PageTitle>@(group?.Name ?? "Group") · admin · FiGet</PageTitle>
@@ -256,20 +257,19 @@
             return;
         }
 
-        var name = Edit!.Name.Trim();
-        if (!FiGet.Application.Accounts.AccountService.IsValidUserName(name))
+        var change = await GroupAdmin.UpdateAsync(Key, Edit!.Name, Edit.Description, HttpContext.RequestAborted);
+        if (!change.Succeeded)
         {
-            error = "Use letters, digits, dot, dash or underscore, starting with a letter or digit (at most 64).";
+            error = change.Status switch
+            {
+                FiGet.Application.Accounts.GroupChangeStatus.InvalidName => FiGet.Application.Accounts.GroupAdminService.NameRule,
+                FiGet.Application.Accounts.GroupChangeStatus.NameTaken => "That name is taken.",
+                _ => "The group no longer exists.",
+            };
             return;
         }
 
-        if (!await Groups.UpdateAsync(Key, name, Edit.Description.Trim(), HttpContext.RequestAborted))
-        {
-            error = "That name is taken.";
-            return;
-        }
-
-        Audit.Record(HttpContext, "group.update", name, $"was={group.Name}");
+        Audit.Record(HttpContext, "group.update", change.Subject!, change.AuditDetail);
         saved = true;
         await LoadAsync();
     }
