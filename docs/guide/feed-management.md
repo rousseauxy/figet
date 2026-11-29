@@ -138,7 +138,7 @@ $grant = Invoke-RestMethod $access -Headers $admin | Where-Object name -eq 'audi
 Invoke-RestMethod -Method Delete "$access/$($grant.id)" -Headers $admin
 ```
 
-The account or group must exist; accounts and groups are still made on the pages, or by signing in with a provider.
+The account or group must exist: made under [Groups and accounts](#groups-and-accounts), on the pages, or by signing in with a provider.
 
 ## Retention
 
