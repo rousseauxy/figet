@@ -19,6 +19,13 @@ public sealed class RetentionService(IPackageStore store, PackageIngestionServic
     /// </summary>
     public const int MaxRemovalsPerRun = 1000;
 
+    /// <summary>A run as the audit log records it, whether the hourly job, the page's button or the API ran it.</summary>
+    public static string Describe(string feed, RetentionReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return $"feed={feed} unlisted={report.Unlisted} deleted={report.Deleted} pruned={report.Pruned} freedBytes={report.FreedBytes}{(report.StoppedAtLimit ? " more=next-run" : "")}";
+    }
+
     public async Task<IReadOnlyList<RetentionRemoval>> PreviewAsync(Feed feed, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(feed);

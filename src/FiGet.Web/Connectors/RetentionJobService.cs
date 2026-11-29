@@ -63,7 +63,7 @@ public sealed class RetentionJobService(
                 (unlisted, deleted, pruned, freed) = (unlisted + report.Unlisted, deleted + report.Deleted, pruned + report.Pruned, freed + report.FreedBytes);
                 if (report.Total > 0)
                 {
-                    audit.Record(null, "retention.run", feed.Name, Describe(feed.Name, report));
+                    audit.Record(null, "retention.run", feed.Name, RetentionService.Describe(feed.Name, report));
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -85,10 +85,4 @@ public sealed class RetentionJobService(
     }
 
     private static string Feeds(int count) => count == 1 ? "1 feed" : $"{count} feeds";
-
-    public static string Describe(string feed, RetentionReport report)
-    {
-        ArgumentNullException.ThrowIfNull(report);
-        return $"feed={feed} unlisted={report.Unlisted} deleted={report.Deleted} pruned={report.Pruned} freedBytes={report.FreedBytes}{(report.StoppedAtLimit ? " more=next-run" : "")}";
-    }
 }
