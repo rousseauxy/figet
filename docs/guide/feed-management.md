@@ -118,9 +118,31 @@ Invoke-RestMethod -Method Patch "$upstreams/$($internal.id)" -Headers $admin -Co
 An upstream is addressed by its `id`, from the list or from the answer that made it. `DELETE .../upstreams/{id}`
 removes it with the listings cached from it; the packages already cached stay in the feed.
 
+## Who has access
+
+A feed's own grants: an account or a group, each with one level, `read`, `publish` or `manage`.
+
+```powershell
+$access = "https://packages.example/api/management/feeds/modules/access"
+
+# A group may publish; sending it again with another level replaces the first.
+Invoke-RestMethod -Method Put $access -Headers $admin -ContentType 'application/json' `
+    -Body (@{ group = 'build-team'; level = 'publish' } | ConvertTo-Json)
+
+# One account may read a feed that is not open to everyone.
+Invoke-RestMethod -Method Put $access -Headers $admin -ContentType 'application/json' `
+    -Body (@{ user = 'auditor'; level = 'read' } | ConvertTo-Json)
+
+# Take a grant away by its id.
+$grant = Invoke-RestMethod $access -Headers $admin | Where-Object name -eq 'auditor'
+Invoke-RestMethod -Method Delete "$access/$($grant.id)" -Headers $admin
+```
+
+The account or group must exist; accounts and groups are still made on the pages, or by signing in with a provider.
+
 ## Not here yet
 
-Who may do what on a feed, retention and the install instructions are still set on the pages.
+Retention, accounts, groups and the install instructions are still set on the pages.
 
 ## What is refused, and how
 
@@ -129,5 +151,5 @@ Who may do what on a feed, retention and the install instructions are still set 
 | `401` | No key was sent, or what was sent as a Basic password or Bearer token is not a valid key. |
 | `403` | A key that is not valid sent as `X-ApiKey`; a valid key that is not a service token with the admin scope. |
 | `400` | The body is not JSON of the shape above, a value is not one of those listed, a share is not on the mount, or a delete without `?confirm=`. The `error` field says which. |
-| `404` | No feed or directory has that name, or alternate name. |
+| `404` | No feed or directory has that name, or alternate name; no account or group has the name a grant was asked for; the grant id is not one of the feed's. |
 | `409` | The name is taken by a feed, a directory, an alternate name, or another upstream of the feed; a folder that cannot be chosen here; an upstream on an asset directory. |

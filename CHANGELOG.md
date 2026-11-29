@@ -5,6 +5,15 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
+## Unreleased
+
+No migration, no new setting.
+
+- **Who has access to a feed can be set from a script.** `/api/management/feeds/{name}/access` lists a feed's grants,
+  grants a level to an account or a group by name (`PUT`, replacing the level it had), and takes a grant away by its
+  id. It takes a service token with the admin scope, like the rest of the management API. The access page now goes
+  through the same code, so both write the same audit lines.
+
 ## 1.8.4 - 2026-11-27
 
 No migration. Two new settings, `FiGet:Connector:UpstreamSearchTtl` and `UpstreamSearchBudget`.
