@@ -169,16 +169,55 @@ Invoke-RestMethod -Method Post "$retention/run" -Headers $admin
 
 An older pushed version is unlisted or deleted as the feed's `onDelete` says.
 
+## Groups and accounts
+
+Grants go to groups more easily than to accounts one by one. A group is named, filled, and granted access like an
+account.
+
+```powershell
+$api = "https://packages.example/api/management"
+
+Invoke-RestMethod -Method Post "$api/groups" -Headers $admin -ContentType 'application/json' `
+    -Body (@{ name = 'build-team'; description = 'Pipelines that publish modules' } | ConvertTo-Json)
+Invoke-RestMethod -Method Put "$api/groups/build-team/members/alice" -Headers $admin
+Invoke-RestMethod -Method Put "$api/feeds/modules/access" -Headers $admin -ContentType 'application/json' `
+    -Body (@{ group = 'build-team'; level = 'publish' } | ConvertTo-Json)
+
+# Who is in it, and what it may do.
+Invoke-RestMethod "$api/groups/build-team" -Headers $admin
+
+# Delete it, with its memberships and grants. The name is repeated on purpose.
+Invoke-RestMethod -Method Delete "$api/groups/build-team?confirm=build-team" -Headers $admin
+```
+
+A token reads every account, and makes, switches off and deletes plain users. It never changes an administrator and
+never sets the password of an account that exists: those stay on the users page.
+
+```powershell
+# A local account for a machine that cannot sign in through the provider; the password has to be changed first.
+Invoke-RestMethod -Method Post "$api/accounts" -Headers $admin -ContentType 'application/json' -Body (@{
+        userName = 'build-agent'; displayName = 'Build agent'; password = $firstPassword
+    } | ConvertTo-Json)
+
+# Accounts nobody has signed in with for a year, switched off.
+Invoke-RestMethod "$api/accounts" -Headers $admin |
+    Where-Object { $_.role -eq 'user' -and $_.lastSignIn -and [datetime]$_.lastSignIn -lt (Get-Date).AddYears(-1) } |
+    ForEach-Object {
+        Invoke-RestMethod -Method Patch "$api/accounts/$($_.userName)" -Headers $admin -ContentType 'application/json' `
+            -Body (@{ disabled = $true } | ConvertTo-Json)
+    }
+```
+
 ## Not here yet
 
-Accounts, groups and the install instructions are still set on the pages.
+Roles, password resets, links to a sign-in provider's groups and the install instructions are still set on the pages.
 
 ## What is refused, and how
 
 | Answer | When |
 |---|---|
 | `401` | No key was sent, or what was sent as a Basic password or Bearer token is not a valid key. |
-| `403` | A key that is not valid sent as `X-ApiKey`; a valid key that is not a service token with the admin scope. |
+| `403` | A key that is not valid sent as `X-ApiKey`; a valid key that is not a service token with the admin scope; a change to an admin or super admin account, or an account asked for with another role than `user`. |
 | `400` | The body is not JSON of the shape above, a value is not one of those listed, a share is not on the mount, or a delete without `?confirm=`. The `error` field says which. |
 | `404` | No feed or directory has that name, or alternate name; no account or group has the name a grant was asked for; the grant id is not one of the feed's. |
-| `409` | The name is taken by a feed, a directory, an alternate name, or another upstream of the feed; a folder that cannot be chosen here; an upstream or retention on an asset directory. |
+| `409` | The name is taken by a feed, a directory, an alternate name, another upstream of the feed, a group or an account; a folder that cannot be chosen here; an upstream or retention on an asset directory. |

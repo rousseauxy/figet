@@ -16,6 +16,13 @@ No migration, no new setting.
 - **Retention can be set, previewed and run from a script.** `/api/management/feeds/{name}/retention` reads and
   replaces a feed's retention and cache pruning rules, lists what the next run would remove (`/preview`), and runs
   them now (`/run`), with the same checks, removals and audit lines as the retention page and the hourly job.
+- **Groups can be managed from a script.** `/api/management/groups` makes, renames and deletes groups and adds or
+  removes members by user name, through the same code as the groups pages. Links to a sign-in provider's groups stay
+  on the pages.
+- **Accounts can be read from a script, and plain users managed.** `/api/management/accounts` lists every account
+  with its role, state and last sign-in, and makes, switches off or on, and deletes plain users. A token never changes
+  an administrator, never gives a role, and never sets the password of an account that exists; those stay on the
+  users page.
 
 ## 1.8.4 - 2026-11-27
 

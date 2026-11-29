@@ -149,6 +149,51 @@ Decisions:
 - **The delete behaviour stays a feed setting** (`onDelete` on the feed): it also decides what a client's delete does.
 - **Audit lines are the page's:** `feed.retention` with the rules, `retention.run` with the counts.
 
+### Groups
+
+Under `/api/management/groups`, same gate. The rules are `GroupAdminService`'s, the code the groups pages use. A group
+is addressed by its name (unique, ignoring case); a member by user name.
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | `` | Every group: `name`, `description`, `members` (a count). |
+| POST | `` | Body `{"name", "description"?}`. 201 with the group. 400 for a name outside letters, digits, dot, dash and underscore (64 at most, starting with a letter or digit); 409 for a name another group has. |
+| GET | `/{group}` | `name`, `description`, `created`, `members` (`userName`, `displayName`, `fromProvider`), `grants` (`feed`, `kind` `package`\|`directory`, `level`). |
+| PATCH | `/{group}` | `name`, `description` or both; what is left out keeps its value. Members and grants follow a rename. 200 with the group. |
+| DELETE | `/{group}?confirm={group}` | 204. Its memberships and every grant to it go too. 400 without the name repeated. |
+| PUT | `/{group}/members/{user}` | Adds the account, as a member an admin added. 200 with the group; already a member is not an error. |
+| DELETE | `/{group}/members/{user}` | Takes it out. 200 with the group; not a member is not an error. |
+
+Decisions:
+
+- **A member added here is an admin's.** A sign-in provider's groups claim never takes it away again; a member the
+  provider added shows `fromProvider: true`, and the next sign-in with that provider may remove it.
+- **Links to a provider's groups stay on the group's page**, with the provider's settings beside them.
+- **Audit lines are the pages':** `group.create`, `group.update`, `group.delete`, `group.member.add`, `group.member.remove`.
+
+### Accounts
+
+Under `/api/management/accounts`, same gate, with less reach than the pages. A token reads every account, but it
+changes only plain users, through `AccountService` as an admin would: it can never touch an admin or a super admin.
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | `` | Every account: `userName`, `displayName`, `email`, `role` (`user`\|`admin`\|`superadmin`), `disabled`, `mustChangePassword`, `created`, `lastSignIn`. |
+| GET | `/{user}` | The same, with `groups` (names). |
+| POST | `` | Body `{"userName", "password", "displayName"?, "email"?}`. A plain user whose password is a first one, to be changed at the first sign-in. 201 with the account. 400 for a name outside the user-name rule or a password under 12 characters; 403 for any `role` but `user`; 409 for a name taken. |
+| PATCH | `/{user}` | Body `{"disabled": true\|false}`, nothing else. Off ends its sessions. 200 with the account; 403 for an admin or super admin. |
+| DELETE | `/{user}?confirm={user}` | 204. 403 for an admin or super admin; 400 without the name repeated. |
+
+Decisions:
+
+- **Plain users only.** Roles, passwords of existing accounts and every change to an administrator stay on the users
+  page, where a person signed in as an admin makes them. A leaked token can then switch off or delete plain users, but
+  cannot make itself an administrator, set a password it knows on someone else's account, or lock the administrators
+  out.
+- **No password reset.** A user who has forgotten theirs is reset on the page; most accounts sign in through a
+  provider and have no FiGet password to forget.
+- **Audit lines are the page's:** `user.create`, `user.disable`, `user.enable`, `user.delete`.
+
 ## A version
 
 ```json
