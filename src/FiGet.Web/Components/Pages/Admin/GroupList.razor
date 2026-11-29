@@ -3,7 +3,7 @@
 @layout AdminLayout
 @using System.ComponentModel.DataAnnotations
 @inject IGroupStore Groups
-@inject TimeProvider Time
+@inject FiGet.Application.Accounts.GroupAdminService GroupAdmin
 @inject FiGet.Http.AuditLog Audit
 
 <PageTitle>Groups · admin · FiGet</PageTitle>
@@ -92,24 +92,17 @@ else
 
     private async Task CreateAsync()
     {
-        var name = NewGroup!.Name.Trim();
-        if (!FiGet.Application.Accounts.AccountService.IsValidUserName(name))
+        var change = await GroupAdmin.CreateAsync(NewGroup!.Name, NewGroup.Description, HttpContext.RequestAborted);
+        if (!change.Succeeded)
         {
-            error = "Use letters, digits, dot, dash or underscore, starting with a letter or digit (at most 64).";
-            return;
-        }
-
-        var created = await Groups.AddAsync(
-            new Group { Name = name, NameLower = name.ToLowerInvariant(), Description = NewGroup.Description.Trim(), CreatedUtc = Time.GetUtcNow().UtcDateTime },
-            HttpContext.RequestAborted);
-        if (!created)
-        {
-            error = "That name is taken.";
+            error = change.Status == FiGet.Application.Accounts.GroupChangeStatus.InvalidName
+                ? FiGet.Application.Accounts.GroupAdminService.NameRule
+                : "That name is taken.";
             return;
         }
 
         createdGroup = true;
-        Audit.Record(HttpContext, "group.create", name);
+        Audit.Record(HttpContext, "group.create", change.Subject!);
         NewGroup = new();
         groups = await Groups.ListAsync(HttpContext.RequestAborted);
     }

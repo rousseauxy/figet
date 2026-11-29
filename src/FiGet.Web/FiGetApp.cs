@@ -155,6 +155,7 @@ public static class FiGetApp
         services.AddScoped<FiGet.Application.Feeds.FeedAdminService>();
         services.AddScoped<FiGet.Application.Feeds.UpstreamAdminService>();
         services.AddScoped<FiGet.Application.Accounts.FeedGrantService>();
+        services.AddScoped<FiGet.Application.Accounts.GroupAdminService>();
         services.AddScoped<PackageIngestionService>();
         services.AddScoped<RetentionService>();
         services.AddScoped<RetentionSettingsService>();
@@ -534,6 +535,7 @@ public static class FiGetApp
         app.MapUpstreamManagement();
         app.MapGrantManagement();
         app.MapRetentionManagement();
+        app.MapGroupManagement();
         app.MapAccountEndpoints();
         app.MapExternalSignIn();
         app.MapAdminEndpoints();
@@ -1319,7 +1321,7 @@ public static class FiGetApp
             string action,
             HttpContext http,
             IGroupStore groups,
-            IUserStore users,
+            FiGet.Application.Accounts.GroupAdminService groupAdmin,
             AuditLog audit,
             CancellationToken cancellationToken) =>
         {
@@ -1331,17 +1333,15 @@ public static class FiGetApp
             }
 
             var done = "";
-            if (int.TryParse(form["user"].ToString(), out var userKey) && await users.FindAsync(userKey, cancellationToken) is { } user)
+            if (action is "add" or "remove" && int.TryParse(form["user"].ToString(), out var userKey))
             {
-                if (action == "add" && await groups.AddMemberAsync(key, userKey, cancellationToken))
+                var member = action == "add"
+                    ? await groupAdmin.AddMemberAsync(key, userKey, cancellationToken)
+                    : await groupAdmin.RemoveMemberAsync(key, userKey, cancellationToken);
+                if (member.Succeeded)
                 {
-                    audit.Record(http, "group.member.add", user.UserName, $"group={group.Name}");
-                    done = "added";
-                }
-                else if (action == "remove" && await groups.RemoveMemberAsync(key, userKey, cancellationToken))
-                {
-                    audit.Record(http, "group.member.remove", user.UserName, $"group={group.Name}");
-                    done = "removed";
+                    audit.Record(http, "group.member." + action, member.Subject!, member.AuditDetail);
+                    done = action == "add" ? "added" : "removed";
                 }
             }
 
@@ -1365,7 +1365,7 @@ public static class FiGetApp
                 }
             }
 
-            if (action == "delete" && await groups.DeleteAsync(key, cancellationToken))
+            if (action == "delete" && (await groupAdmin.DeleteAsync(key, cancellationToken)).Succeeded)
             {
                 audit.Record(http, "group.delete", group.Name);
                 return Results.Redirect("/admin/groups?done=deleted");

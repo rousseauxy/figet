@@ -14,8 +14,8 @@ namespace FiGet.Protocol.Management;
 /// mirrored here. The rules are <see cref="FeedAdminService"/>'s, the same the pages use, and every change is recorded in
 /// the audit log under the same action a page would record.
 ///
-/// The caller is a service token with the admin scope (<see cref="ManagementAccess"/>). Upstreams, grants and retention
-/// are not here yet: they are still set on the pages.
+/// The caller is a service token with the admin scope (<see cref="ManagementAccess"/>). A feed's upstreams, grants and
+/// retention have route groups of their own beside this one.
 /// </summary>
 public static class FeedManagementEndpoints
 {
