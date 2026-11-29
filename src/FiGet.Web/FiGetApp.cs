@@ -536,6 +536,7 @@ public static class FiGetApp
         app.MapGrantManagement();
         app.MapRetentionManagement();
         app.MapGroupManagement();
+        app.MapAccountManagement();
         app.MapAccountEndpoints();
         app.MapExternalSignIn();
         app.MapAdminEndpoints();
