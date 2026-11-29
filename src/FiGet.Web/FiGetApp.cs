@@ -154,6 +154,7 @@ public static class FiGetApp
         });
         services.AddScoped<FiGet.Application.Feeds.FeedAdminService>();
         services.AddScoped<FiGet.Application.Feeds.UpstreamAdminService>();
+        services.AddScoped<FiGet.Application.Accounts.FeedGrantService>();
         services.AddScoped<PackageIngestionService>();
         services.AddScoped<RetentionService>();
         if (RunsJob(builder.Configuration, nameof(JobsOptions.Retention), defaults.Jobs.Retention))
@@ -530,6 +531,7 @@ public static class FiGetApp
         app.MapTokenManagement();
         app.MapFeedManagement();
         app.MapUpstreamManagement();
+        app.MapGrantManagement();
         app.MapAccountEndpoints();
         app.MapExternalSignIn();
         app.MapAdminEndpoints();
@@ -1262,9 +1264,7 @@ public static class FiGetApp
             string feed,
             HttpContext http,
             IFeedStore feeds,
-            IFeedPermissionStore permissions,
-            IUserStore users,
-            IGroupStore groups,
+            FiGet.Application.Accounts.FeedGrantService grants,
             AuditLog audit,
             CancellationToken cancellationToken) =>
         {
@@ -1275,20 +1275,14 @@ public static class FiGetApp
             if (target is not null
                 && colon > 0
                 && int.TryParse(who[(colon + 1)..], out var whoKey)
-                && Enum.TryParse<FeedAccessLevel>(form["level"].ToString(), out var level)
-                && Enum.IsDefined(level))
+                && who[..colon] is "user" or "group"
+                && Enum.TryParse<FeedAccessLevel>(form["level"].ToString(), out var level))
             {
-                var kind = who[..colon];
-                string? name = kind switch
+                var kind = who[..colon] == "user" ? FiGet.Application.Accounts.GrantSubjectKind.User : FiGet.Application.Accounts.GrantSubjectKind.Group;
+                var outcome = await grants.SetAsync(target, kind, whoKey, level, cancellationToken);
+                if (outcome.Succeeded)
                 {
-                    "user" => (await users.FindAsync(whoKey, cancellationToken))?.UserName,
-                    "group" => (await groups.FindAsync(whoKey, cancellationToken))?.Name,
-                    _ => null,
-                };
-                if (name is not null)
-                {
-                    await permissions.SetAsync(target.Key, kind == "user" ? whoKey : null, kind == "group" ? whoKey : null, level, cancellationToken);
-                    audit.Record(http, "access.set", name, $"feed={target.Name} {kind} level={level}");
+                    audit.Record(http, "access.set", outcome.Subject!, outcome.AuditDetail);
                 }
             }
 
@@ -1299,7 +1293,7 @@ public static class FiGetApp
             string feed,
             HttpContext http,
             IFeedStore feeds,
-            IFeedPermissionStore permissions,
+            FiGet.Application.Accounts.FeedGrantService grants,
             AuditLog audit,
             CancellationToken cancellationToken) =>
         {
@@ -1307,15 +1301,10 @@ public static class FiGetApp
             var target = await feeds.FindAsync(feed, cancellationToken);
             if (target is not null && int.TryParse(form["grant"].ToString(), out var grantKey))
             {
-                // Who lost what, looked up before the grant is gone, in the same words access.set records.
-                var grant = (await permissions.ListAsync(target.Key, cancellationToken)).FirstOrDefault(g => g.Key == grantKey);
-                if (await permissions.RemoveAsync(target.Key, grantKey, cancellationToken))
+                var outcome = await grants.RemoveAsync(target, grantKey, cancellationToken);
+                if (outcome.Succeeded)
                 {
-                    audit.Record(
-                        http,
-                        "access.remove",
-                        grant?.Name ?? $"grant #{grantKey}",
-                        grant is null ? $"feed={target.Name}" : $"feed={target.Name} {(grant.UserKey is null ? "group" : "user")} level={grant.Level}");
+                    audit.Record(http, "access.remove", outcome.Subject!, outcome.AuditDetail);
                 }
             }
 

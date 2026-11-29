@@ -111,6 +111,25 @@ Decisions:
   credential; the API has no feed managers, so it never needs that narrower rule.
 - **Audit lines are the page's:** `upstream.add`, `upstream.update`, `upstream.move`, `upstream.remove`.
 
+### Access
+
+Under `/api/management/feeds/{name}/access`, same gate. The rules are `FeedGrantService`'s, the code the access page
+uses. An account or group is named by its user name or group name (ignoring case); a grant is addressed by its `id`.
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | `` | The feed's grants, accounts first, then groups: `id`, `kind` (`user`\|`group`), `name`, `level` (`read`\|`publish`\|`manage`). |
+| PUT | `` | Body `{"user"\|"group", "level"}`: exactly one of `user` or `group`. Grants the level, replacing the one that account or group had on the feed. 200 with the grant. 400 for neither or both, or another level; 404 for an account or group that does not exist. |
+| DELETE | `/{id}` | 204. 404 when it is not a grant of this feed. |
+
+Decisions:
+
+- **Set, not add.** An account or group has at most one grant per feed, so PUT replaces it and running a script twice
+  changes nothing. There is no `none` level: taking access away is a DELETE, which a script has to mean.
+- **Only the grant itself.** What a member gets through another group, through an administrator role or through the
+  feed's anonymous read is not this route's to change, and the list shows only the feed's own grants.
+- **Audit lines are the page's:** `access.set`, `access.remove`, under the account or group name with the level.
+
 ## A version
 
 ```json
