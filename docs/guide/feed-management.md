@@ -140,9 +140,38 @@ Invoke-RestMethod -Method Delete "$access/$($grant.id)" -Headers $admin
 
 The account or group must exist; accounts and groups are still made on the pages, or by signing in with a provider.
 
+## Retention
+
+What a package feed keeps of each package, and how long a cached copy nobody downloads stays. The body is the whole
+policy: a field left out is no rule.
+
+```powershell
+$retention = "https://packages.example/api/management/feeds/modules/retention"
+
+# The newest five stable versions and two prereleases of each package; anything downloaded in the last 30 days stays.
+Invoke-RestMethod -Method Put $retention -Headers $admin -ContentType 'application/json' -Body (@{
+        keepStable           = 5
+        keepPrerelease       = 2
+        keepIfUsedWithinDays = 30
+    } | ConvertTo-Json)
+
+# What the next run would remove, then run it now instead of waiting for the hourly job.
+(Invoke-RestMethod "$retention/preview" -Headers $admin).versions | Format-Table id, version, reason, action
+Invoke-RestMethod -Method Post "$retention/run" -Headers $admin
+```
+
+| Field | Meaning |
+|---|---|
+| `keepStable`, `keepPrerelease` | Versions kept per package, newest first, counted apart. The newest version of a package is always kept. |
+| `perMajorVersion` | Count per major version, so 1.x keeps its own newest beside 2.x. |
+| `keepIfUsedWithinDays` | A version downloaded this recently is kept whatever the counts say. |
+| `pruneCachedAfterDays` | On a proxy feed, a cached copy not downloaded for this long is deleted; the upstream still has it. |
+
+An older pushed version is unlisted or deleted as the feed's `onDelete` says.
+
 ## Not here yet
 
-Retention, accounts, groups and the install instructions are still set on the pages.
+Accounts, groups and the install instructions are still set on the pages.
 
 ## What is refused, and how
 
@@ -152,4 +181,4 @@ Retention, accounts, groups and the install instructions are still set on the pa
 | `403` | A key that is not valid sent as `X-ApiKey`; a valid key that is not a service token with the admin scope. |
 | `400` | The body is not JSON of the shape above, a value is not one of those listed, a share is not on the mount, or a delete without `?confirm=`. The `error` field says which. |
 | `404` | No feed or directory has that name, or alternate name; no account or group has the name a grant was asked for; the grant id is not one of the feed's. |
-| `409` | The name is taken by a feed, a directory, an alternate name, or another upstream of the feed; a folder that cannot be chosen here; an upstream on an asset directory. |
+| `409` | The name is taken by a feed, a directory, an alternate name, or another upstream of the feed; a folder that cannot be chosen here; an upstream or retention on an asset directory. |

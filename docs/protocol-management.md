@@ -130,6 +130,25 @@ Decisions:
   feed's anonymous read is not this route's to change, and the list shows only the feed's own grants.
 - **Audit lines are the page's:** `access.set`, `access.remove`, under the account or group name with the level.
 
+### Retention
+
+Under `/api/management/feeds/{name}/retention`, same gate. Saving is `RetentionSettingsService`'s, what is removed is
+`RetentionService`'s: the code the retention page and the hourly job use. An asset directory has none (409).
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | `` | `keepStable`, `keepPrerelease`, `perMajorVersion`, `keepIfUsedWithinDays`, `pruneCachedAfterDays` (null: no rule), and `deletionBehavior` (`unlist`\|`delete`, the feed's, which decides what happens to an older pushed version). |
+| PUT | `` | The same five fields, the whole policy: a field left out or null is no rule. 200 with the rules. 400 for a stable count under 1, a negative prerelease count, or a number of days under 1. |
+| GET | `/preview` | What a run would remove now, in order: `count`, `freedBytes`, `maxPerRun`, and `versions` (`id`, `version`, `reason` `olderStable`\|`olderPrerelease`\|`unusedCache`, `action` `unlist`\|`delete`, `prerelease`, `listed`, `origin` `pushed`\|`cached`, `lastUsedUtc`, `size`). Nothing changes. |
+| POST | `/run` | Runs the rules now, at most `maxPerRun` versions: `unlisted`, `deleted`, `pruned`, `freedBytes`, `more` (true: the next run carries on). |
+
+Decisions:
+
+- **PUT is the whole policy.** A null already means "no rule", so a PATCH could not tell "leave it" from "remove it";
+  a script sends the policy it wants, and sending it twice changes nothing.
+- **The delete behaviour stays a feed setting** (`onDelete` on the feed): it also decides what a client's delete does.
+- **Audit lines are the page's:** `feed.retention` with the rules, `retention.run` with the counts.
+
 ## A version
 
 ```json

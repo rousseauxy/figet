@@ -4,6 +4,7 @@
 @inherits FeedAdminPage
 @using FiGet.Application.Packages
 @inject RetentionService Retention
+@inject RetentionSettingsService Settings
 @inject FiGet.Http.AuditLog Audit
 
 <PageTitle>Retention · @Name · FiGet</PageTitle>
@@ -169,20 +170,16 @@
             return;
         }
 
-        var rules = RetentionInput!.ToRules();
-        if (rules.Problem() is { } problem)
+        var change = await Settings.SaveAsync(feed, RetentionInput!.ToRules(), HttpContext.RequestAborted);
+        if (change.Status == RetentionChangeStatus.Invalid)
         {
-            retentionError = problem;
+            retentionError = change.Problem;
             return;
         }
 
-        if (await Feeds.UpdateRetentionAsync(feed.Key, rules, HttpContext.RequestAborted))
+        if (change.Succeeded)
         {
-            Audit.Record(
-                HttpContext,
-                "feed.retention",
-                feed.Name,
-                $"keepStable={rules.KeepStable?.ToString(CultureInfo.InvariantCulture) ?? "all"} keepPrerelease={rules.KeepPrerelease?.ToString(CultureInfo.InvariantCulture) ?? "all"} perMajor={rules.PerMajorVersion} keepIfUsedDays={rules.KeepIfUsedWithinDays?.ToString(CultureInfo.InvariantCulture) ?? "-"} pruneCachedDays={rules.PruneCachedAfterDays?.ToString(CultureInfo.InvariantCulture) ?? "never"}");
+            Audit.Record(HttpContext, "feed.retention", feed.Name, change.AuditDetail);
             saved = true;
         }
 

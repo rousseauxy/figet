@@ -157,6 +157,7 @@ public static class FiGetApp
         services.AddScoped<FiGet.Application.Accounts.FeedGrantService>();
         services.AddScoped<PackageIngestionService>();
         services.AddScoped<RetentionService>();
+        services.AddScoped<RetentionSettingsService>();
         if (RunsJob(builder.Configuration, nameof(JobsOptions.Retention), defaults.Jobs.Retention))
         {
             services.AddHostedService<RetentionJobService>();
@@ -532,6 +533,7 @@ public static class FiGetApp
         app.MapFeedManagement();
         app.MapUpstreamManagement();
         app.MapGrantManagement();
+        app.MapRetentionManagement();
         app.MapAccountEndpoints();
         app.MapExternalSignIn();
         app.MapAdminEndpoints();
@@ -1388,7 +1390,7 @@ public static class FiGetApp
             }
 
             var report = await retention.RunAsync(target, cancellationToken);
-            audit.Record(http, "retention.run", target.Name, RetentionJobService.Describe(target.Name, report));
+            audit.Record(http, "retention.run", target.Name, RetentionService.Describe(target.Name, report));
             return Results.Redirect(
                 $"/admin/feeds/{Uri.EscapeDataString(target.Name)}/retention?retention={report.Unlisted}.{report.Deleted}.{report.Pruned}.{report.FreedBytes}{(report.StoppedAtLimit ? ".more" : "")}");
         });

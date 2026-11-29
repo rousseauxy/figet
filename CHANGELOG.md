@@ -13,6 +13,9 @@ No migration, no new setting.
   grants a level to an account or a group by name (`PUT`, replacing the level it had), and takes a grant away by its
   id. It takes a service token with the admin scope, like the rest of the management API. The access page now goes
   through the same code, so both write the same audit lines.
+- **Retention can be set, previewed and run from a script.** `/api/management/feeds/{name}/retention` reads and
+  replaces a feed's retention and cache pruning rules, lists what the next run would remove (`/preview`), and runs
+  them now (`/run`), with the same checks, removals and audit lines as the retention page and the hourly job.
 
 ## 1.8.4 - 2026-11-27
 
