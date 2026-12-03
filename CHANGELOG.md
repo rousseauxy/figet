@@ -5,6 +5,13 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
+## 1.9.1 - 2026-12-03
+
+No migration, no new setting, no code change.
+
+- **Rebuilt on the fixed .NET runtime base.** The image now carries icu 74.2-1ubuntu3.2 (CVE-2025-5222, CVSS 7.0),
+  from Microsoft's `aspnet:10.0.15-noble-chiseled-extra` of 2026-12-02.
+
 ## 1.9.0 - 2026-11-29
 
 No migration, no new setting.
