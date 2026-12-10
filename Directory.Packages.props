@@ -11,6 +11,9 @@
          packages above follow the base image's runtime and never run ahead of it. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
+    <!-- Never referenced directly either: Microsoft.IdentityModel (under OpenIdConnect) brings 10.0.2, open to
+         CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, 2026-12-10). The 11.0.1 runtime is patched; this lifts the package. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="NuGet.Packaging" Version="8.0.0" />
     <PackageVersion Include="NuGet.Protocol" Version="8.0.0" />
     <!-- Referenced directly by FiGet.Domain: version comparison is the domain, not a detail. -->
