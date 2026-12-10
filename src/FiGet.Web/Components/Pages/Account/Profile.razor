@@ -319,7 +319,6 @@
             && HttpContext.Request.HasFormContentType
             && string.Equals(HttpContext.Request.Form["_handler"], "change-password", StringComparison.Ordinal);
         await LoadAsync();
-        Input ??= new ProfileInput { DisplayName = user?.DisplayName ?? "", Email = user?.Email ?? "" };
         if (Saved == "password")
         {
             message = "Password changed.";
@@ -342,6 +341,9 @@
     {
         var actor = FiGetApp.Actor(HttpContext.User);
         user = actor is null ? null : await Users.FindAsync(actor.Key, HttpContext.RequestAborted);
+
+        // Seeded before the next await: the page renders at every await that does not complete at once, and an EditForm without its model throws (a 500, seen on SQL Server).
+        Input ??= new ProfileInput { DisplayName = user?.DisplayName ?? "", Email = user?.Email ?? "" };
         if (actor is null)
         {
             return;

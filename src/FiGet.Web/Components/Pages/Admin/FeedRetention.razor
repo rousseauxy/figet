@@ -152,12 +152,15 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
-        RetentionInput ??= Target is null ? new RetentionForm() : RetentionForm.From(Target);
     }
 
     private async Task LoadAsync()
     {
-        if (await LoadFeedAsync())
+        var found = await LoadFeedAsync();
+
+        // Seeded before the next await: the page renders at every await that does not complete at once, and an EditForm without its model throws (a 500, seen on SQL Server).
+        RetentionInput ??= Target is null ? new RetentionForm() : RetentionForm.From(Target);
+        if (found)
         {
             preview = await Retention.PreviewAsync(Target!, HttpContext.RequestAborted);
         }
