@@ -610,6 +610,8 @@ pre code { padding: 0; background: none; }
 .fg-notes > summary::-webkit-details-marker { display: none; }
 .fg-notes > summary:hover { color: var(--text); }
 .fg-notes[open] > summary { white-space: pre-wrap; overflow: visible; }
+/* Opened notes make a row tall: the package and versions stay on its first line, beside the start of the notes. */
+.fg-change-table td { vertical-align: top; }
 .fg-badge-danger { background: var(--danger-soft); color: var(--danger); }
 .fg-badge-info   { background: var(--info-soft);   color: var(--info); }
 .fg-badge-plain  { background: var(--inset); color: var(--text-2); }
