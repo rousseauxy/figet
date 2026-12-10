@@ -13,6 +13,8 @@ No migration, no new setting, no code change.
   on Ubuntu 26.04, so the base moves from noble to resolute. .NET 11 is supported until November 2028, as long as
   .NET 10. The image still starts under any UID in group 0.
 - To build from source you now need the .NET 11 SDK (`global.json`).
+- `Microsoft.Bcl.Cryptography` is lifted to 11.0.1, out of CVE-2026-128145 (High, denial of service, published
+  2026-12-10), which Microsoft.IdentityModel brings in as 10.0.2. The runtime in the image is patched already.
 
 ## 1.9.1 - 2026-12-03
 
