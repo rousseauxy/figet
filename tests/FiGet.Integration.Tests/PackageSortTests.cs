@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using FiGet.Application.Ports;
+using FiGet.Domain.Entities;
 using FiGet.Domain.Search;
 using FiGet.Infrastructure.Persistence;
 using FiGet.Integration.Tests.Infrastructure;
@@ -90,6 +91,53 @@ public abstract class PackageSortTests
 
         // A sort nobody offers is simply no sort.
         await HttpAssert.SuccessBodyAsync(await client.GetAsync($"feeds/public?q={token}&sort=nonsense", TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    /// Local and cached are chosen by the query, so the total counts only those and a page fills to its size with them,
+    /// rather than a page of every package thinned out afterwards.
+    /// </summary>
+    [Fact]
+    public async Task The_origin_filter_is_part_of_the_query()
+    {
+        var token = "org" + Guid.NewGuid().ToString("N")[..8];
+        var date = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+        await SeedAsync($"{token}.a", ["1.0.0"], downloads: 1, date);
+        await SeedAsync($"{token}.b", ["1.0.0", "2.0.0"], downloads: 1, date);
+        await SeedAsync($"{token}.c", ["1.0.0"], downloads: 1, date);
+        await SeedAsync($"{token}.d", ["1.0.0"], downloads: 1, date);
+
+        // c is all cached; b has one cached version beside a pushed one, which still makes it local.
+        await using (var scope = server.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FiGetDbContext>();
+            var cachedC = $"{token}.c".ToLowerInvariant();
+            var cachedB = $"{token}.b".ToLowerInvariant();
+            foreach (var version in await db.PackageVersions.Where(v => v.Package!.IdLower == cachedC || (v.Package!.IdLower == cachedB && v.NormalizedVersion == "1.0.0")).ToListAsync(TestContext.Current.CancellationToken))
+            {
+                version.Origin = PackageOrigin.Cached;
+            }
+
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(("a b d", 3), await FilterAsync(token, PackageOrigin.Pushed, take: 10));
+        Assert.Equal(("c", 1), await FilterAsync(token, PackageOrigin.Cached, take: 10));
+        Assert.Equal(("a b c d", 4), await FilterAsync(token, null, take: 10));
+
+        // A page of two local packages is two local packages, not the local ones among the first two of all.
+        Assert.Equal(("a b", 3), await FilterAsync(token, PackageOrigin.Pushed, take: 2));
+    }
+
+    private async Task<(string Ids, int Total)> FilterAsync(string token, PackageOrigin? origin, int take)
+    {
+        await using var scope = server.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IPackageStore>();
+        var feed = await scope.ServiceProvider.GetRequiredService<IFeedStore>().FindAsync("public", TestContext.Current.CancellationToken);
+        var filter = new PackageSearchFilter(SearchQueryParser.Parse(token), true, true, null, new PackageSort(PackageSortField.Id, false), origin);
+        var page = await store.SearchAsync(feed!.Key, filter, 0, take, TestContext.Current.CancellationToken);
+        var packages = (await store.GetPackagesAsync(page.PackageKeys, TestContext.Current.CancellationToken)).ToDictionary(p => p.Key);
+        return (string.Join(' ', page.PackageKeys.Select(k => packages[k].Id[(token.Length + 1)..])), page.TotalHits);
     }
 
     private async Task<string[]> OrderAsync(string token, PackageSort sort)

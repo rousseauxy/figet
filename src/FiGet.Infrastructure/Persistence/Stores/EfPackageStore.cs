@@ -274,6 +274,15 @@ public sealed class EfPackageStore(FiGetDbContext db) : IPackageStore
             versions = ApplyTerm(versions, term);
         }
 
+        if (filter.Origin is { } origin)
+        {
+            // Over every version, listed or not, as the package list labels a row: one pushed version makes it local.
+            var pushedKeys = db.PackageVersions.Where(v => v.Package!.FeedKey == feedKey && v.Origin == PackageOrigin.Pushed).Select(v => v.PackageKey);
+            versions = origin == PackageOrigin.Pushed
+                ? versions.Where(v => pushedKeys.Contains(v.PackageKey))
+                : versions.Where(v => !pushedKeys.Contains(v.PackageKey));
+        }
+
         var matchingKeys = versions.Select(v => v.PackageKey).Distinct();
         var total = await matchingKeys.CountAsync(cancellationToken);
         if (total == 0 || take <= 0)
