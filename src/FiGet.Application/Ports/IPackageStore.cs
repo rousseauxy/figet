@@ -115,12 +115,18 @@ public interface IPackageStore
 public sealed record SearchPage(IReadOnlyList<long> PackageKeys, int TotalHits);
 
 /// <param name="Sort">How the matching packages are ordered; null is relevance, as the protocols expect.</param>
+/// <param name="Origin">
+/// Which packages count, by where their versions came from: <see cref="PackageOrigin.Pushed"/> is a package with at least
+/// one pushed version, <see cref="PackageOrigin.Cached"/> one with none; null is every package. Part of the query rather
+/// than a filter over a page, so the total and the paging describe the packages the reader asked for.
+/// </param>
 public sealed record PackageSearchFilter(
     IReadOnlyList<SearchTerm> Terms,
     bool IncludePrerelease,
     bool IncludeSemVer2,
     string? PackageTypeLower,
-    PackageSort? Sort = null);
+    PackageSort? Sort = null,
+    PackageOrigin? Origin = null);
 
 /// <summary>What a package list can be ordered by. Only what the database can order by: a package's latest version
 /// is a NuGet version comparison, not a column, so it is not one of them.</summary>

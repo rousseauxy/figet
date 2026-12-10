@@ -596,7 +596,22 @@ pre code { padding: 0; background: none; }
 .fg-share-link { display: flex; gap: 0.6rem; align-items: flex-start; margin-bottom: 0; }
 .fg-share-link code { overflow-wrap: anywhere; }
 .fg-badge-lead .fg-badge { margin-right: 0.4rem; }
-.fg-change-notes { max-width: 34rem; white-space: pre-wrap; }
+.fg-change-notes { max-width: 34rem; }
+/* Release notes in a change report: closed, one line cut with an ellipsis; open, the whole text as written. */
+.fg-notes > summary {
+  display: block;
+  max-width: 34rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+.fg-notes > summary::-webkit-details-marker { display: none; }
+.fg-notes > summary:hover { color: var(--text); }
+.fg-notes[open] > summary { white-space: pre-wrap; overflow: visible; }
+/* Opened notes make a row tall: the package and versions stay on its first line, beside the start of the notes. */
+.fg-change-table td { vertical-align: top; }
 .fg-badge-danger { background: var(--danger-soft); color: var(--danger); }
 .fg-badge-info   { background: var(--info-soft);   color: var(--info); }
 .fg-badge-plain  { background: var(--inset); color: var(--text-2); }

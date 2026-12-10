@@ -253,7 +253,10 @@ else
 
     private async Task AddLocalAsync()
     {
-        var filter = new PackageSearchFilter(SearchQueryParser.Parse(Q), IncludePrerelease: true, IncludeSemVer2: true, PackageTypeLower: null, Sort);
+        // The source choice is part of the query, not a filter over the page it returns: filtered afterwards, a page of
+        // fifty shrank to the local ones among them and the total still counted every package.
+        PackageOrigin? origin = Src switch { "local" => PackageOrigin.Pushed, "cached" => PackageOrigin.Cached, _ => null };
+        var filter = new PackageSearchFilter(SearchQueryParser.Parse(Q), IncludePrerelease: true, IncludeSemVer2: true, PackageTypeLower: null, Sort, origin);
         var page = await Packages.SearchAsync(feed!.Key, filter, (Page - 1) * PageSize, PageSize, HttpContext.RequestAborted);
         total = page.TotalHits;
 
@@ -266,11 +269,6 @@ else
             }
 
             var pushed = package.Versions.Any(v => v.Origin == PackageOrigin.Pushed);
-            if ((Src == "local" && !pushed) || (Src == "cached" && pushed))
-            {
-                continue;
-            }
-
             // The same merge the package page makes, from what is already stored about the upstream, so the version a row
             // shows is the one its page opens on: a cached old version must not read as the latest while the gallery has newer.
             var upstream = IsProxy ? await Connector.StoredUpstreamCandidatesAsync(feed!, package, package.IdLower, HttpContext.RequestAborted) : new UpstreamCandidates([], "");

@@ -5,6 +5,18 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
+## 1.10.2 - 2026-12-10
+
+No migration, no new setting.
+
+- **Release notes in "What's new" fit on one line.** A row shows the first line of its notes, cut with an ellipsis;
+  clicking it opens the notes in full, and clicking again folds them away. The package, versions and date stay on the
+  row's first line while the notes are open.
+- **The Local and Cached choice on a feed's package list counts what it shows.** The choice was applied to a page of
+  50 packages of every kind after it was fetched, so a page held only the matching ones among those 50 and "of 91"
+  still counted every package. It is now part of the query: the total is the number of local (or cached) packages,
+  and each page fills to 50 with them.
+
 ## 1.10.1 - 2026-12-10
 
 No migration, no new setting.

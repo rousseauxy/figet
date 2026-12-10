@@ -15,7 +15,7 @@
     else
     {
         <div class="fg-table-wrap">
-            <table class="fg-table">
+            <table class="fg-table fg-change-table">
                 <thead>
                     <tr>
                         <th>Package</th>
@@ -50,7 +50,12 @@
                             <td class="fg-change-notes">
                                 @if (change.ReleaseNotes.Length > 0)
                                 {
-                                    @change.ReleaseNotes
+                                    @* One line until clicked, then the whole of the notes: a row reads as one line in a
+                                       list of them, and the full text is a click away rather than a page away. The text
+                                       is in the page once; only how much of it shows changes. *@
+                                    <details class="fg-notes">
+                                        <summary title="Show the full release notes">@change.ReleaseNotes</summary>
+                                    </details>
                                 }
                                 else
                                 {
