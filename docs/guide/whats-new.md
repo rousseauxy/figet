@@ -72,8 +72,9 @@ nothing moved.
 ## Release notes
 
 Rows for versions this feed holds carry the release notes from the package itself. For a version only a gallery
-offers, FiGet fetches the notes once when the scheduled run happens, keeps them, and shows them from then on. Two
-consequences worth stating:
+offers, FiGet fetches the notes once when the scheduled run happens, keeps them, and shows them from then on. A row
+shows the first line of its notes; click it to read them in full, and again to fold them away. Two consequences worth
+stating:
 
 - Only that scheduled run fetches. Opening the page never makes this server call a gallery — otherwise anyone who may
   read a feed could aim it at one.
