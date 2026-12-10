@@ -336,11 +336,15 @@
         ? "Allowed networks: any"
         : $"Allowed networks: {FeedNetworks.Count(Target.AllowedNetworks).ToString(CultureInfo.InvariantCulture)} listed";
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadAsync();
+    protected override async Task OnInitializedAsync() => await LoadAsync();
 
-        // Only seeded on a GET; on a post it already carries what was submitted.
+    /// <summary>
+    /// Seeds the forms from the feed. Called as soon as the feed is known and before any other await: the page renders
+    /// at every await that does not complete at once, and an EditForm without its model throws (a 500, seen on SQL Server).
+    /// Only seeded on a GET; on a post each form already carries what was submitted.
+    /// </summary>
+    private void SeedForms()
+    {
         Settings ??= Target is not { } feed
             ? new SettingsForm()
             : new SettingsForm { AnonymousRead = feed.AnonymousRead, AnonymousList = feed.AnonymousList, AllowOverwrite = feed.AllowOverwrite, DeletionBehavior = feed.DeletionBehavior, MergePushedIdsWithUpstreams = feed.MergePushedIdsWithUpstreams, ChartColor = feed.ChartColor ?? 0, Purpose = feed.Purpose };
@@ -409,7 +413,9 @@
 
     private async Task LoadAsync()
     {
-        if (await LoadFeedAsync())
+        var found = await LoadFeedAsync();
+        SeedForms();
+        if (found)
         {
             versionCount = IsAssets
                 ? await Feeds.CountAssetsAsync(Target!.Key, HttpContext.RequestAborted)
