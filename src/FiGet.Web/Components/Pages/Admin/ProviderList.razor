@@ -119,8 +119,10 @@ else
     protected override async Task OnInitializedAsync()
     {
         NewProvider ??= new() { Enabled = true };
-        providers = await Providers.ListAsync(HttpContext.RequestAborted);
+
+        // The mode before the providers: their list is what shows the mode's form, and the page renders at every await that does not complete at once, and an EditForm without its model throws (a 500, seen on SQL Server).
         Mode ??= new ModeInput { Value = await Settings.GetAsync(SettingKeys.SignInMode, HttpContext.RequestAborted) ?? SignInModes.ProvidersAndLocal };
+        providers = await Providers.ListAsync(HttpContext.RequestAborted);
     }
 
     private string RedirectUri(OidcProvider provider) => PublicUrls.Base(HttpContext) + OidcSchemes.CallbackPath(provider.Slug);

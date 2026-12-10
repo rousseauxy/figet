@@ -229,7 +229,6 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
-        Edit ??= new GroupForm { Name = group?.Name ?? "", Description = group?.Description ?? "" };
     }
 
     private async Task LoadAsync()
@@ -241,6 +240,8 @@
             return;
         }
 
+        // Seeded before the next await: the page renders at every await that does not complete at once, and an EditForm without its model throws (a 500, seen on SQL Server).
+        Edit ??= new GroupForm { Name = group.Name, Description = group.Description ?? "" };
         members = await Groups.MembersAsync(Key, HttpContext.RequestAborted);
         providerMembers = await Groups.ProviderMembersAsync(Key, HttpContext.RequestAborted);
         providers = await Providers.ListAsync(HttpContext.RequestAborted);
