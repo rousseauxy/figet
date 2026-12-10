@@ -9,13 +9,10 @@
     FiGet.Web is the only place that knows which implementation is which.
 
     Logging abstractions are allowed, and only abstractions: a workflow wants a logger, and ILogger is a
-    contract, not an implementation. A persistence or vendor SDK reference here means a workflow has
+    contract, not an implementation. Since .NET 11 they come with the framework, so there is no package
+    reference for them (NU1510). A persistence or vendor SDK reference here means a workflow has
     absorbed a detail that belonged behind a port — which is the failure this layer exists to prevent.
   -->
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FiGet.Domain\FiGet.Domain.csproj" />

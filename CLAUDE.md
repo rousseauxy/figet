@@ -38,7 +38,7 @@ ASP.NET Core. MIT, public on GitHub; the forge mirror is read-only.
 
 ## Toolchain
 
-- .NET 10 SDK (see `global.json`), C# with nullable and implicit usings on. Warnings are errors.
+- .NET 11 SDK (see `global.json`), C# with nullable and implicit usings on. Warnings are errors.
 - Tests are xUnit v3 on Microsoft.Testing.Platform (`global.json` opts `dotnet test` into it). Run a
   single project with `dotnet test --project <csproj>`.
 - `dotnet build`, `dotnet test` from the repo root must pass before any push. Run the SQL Server half

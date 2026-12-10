@@ -101,7 +101,7 @@ listens on 8080).
 
 ## Build and test
 
-Needs the .NET 10 SDK; the version is pinned in `global.json`.
+Needs the .NET 11 SDK; the version is pinned in `global.json`.
 
 ```
 dotnet build figet.slnx -c Debug
