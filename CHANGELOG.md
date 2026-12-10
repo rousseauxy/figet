@@ -5,7 +5,7 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
-## 1.10.0 - unreleased
+## 1.10.0 - 2026-12-10
 
 No migration, no new setting, no code change.
 
