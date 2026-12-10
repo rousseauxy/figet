@@ -5,9 +5,9 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
-## 1.10.0 - 2026-12-10
+## 1.10.1 - unreleased
 
-No migration, no new setting, no code change.
+No migration, no new setting.
 
 - **On .NET 11.** Runtime 11.0.1, on Microsoft's `aspnet:11.0.1-resolute-chiseled-extra`. .NET 11 images are built
   on Ubuntu 26.04, so the base moves from noble to resolute. .NET 11 is supported until November 2028, as long as
@@ -15,6 +15,15 @@ No migration, no new setting, no code change.
 - To build from source you now need the .NET 11 SDK (`global.json`).
 - `Microsoft.Bcl.Cryptography` is lifted to 11.0.1, out of CVE-2026-128145 (High, denial of service, published
   2026-12-10), which Microsoft.IdentityModel brings in as 10.0.2. The runtime in the image is patched already.
+- **No more intermittent 500 on the profile and admin pages.** Profile, the sign-in providers list, a group, and a
+  feed's settings and retention pages filled their forms only after the last database call. When a call did not
+  complete at once (seen on SQL Server), the page rendered in between with a form that had no model, and the request
+  ended in a 500 ("EditForm requires either a Model parameter"). Each form is now filled as soon as its data is there.
+
+## 1.10.0 - 2026-12-10
+
+Tagged but never published: its CI run found the intermittent 500 fixed in 1.10.1. Everything listed above for
+1.10.1 is in that release.
 
 ## 1.9.1 - 2026-12-03
 
