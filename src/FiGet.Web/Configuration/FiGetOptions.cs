@@ -36,6 +36,13 @@ public sealed class FiGetOptions
 
     public DataProtectionSettings DataProtection { get; set; } = new();
 
+    /// <summary>
+    /// The reverse proxies in front, as addresses and CIDR ranges: every hop between the client and FiGet, the one that
+    /// connects included. Their <c>X-Forwarded-For</c> is followed back to the first address not listed, which is the
+    /// client's. Empty: only <c>ASPNETCORE_FORWARDEDHEADERS_ENABLED</c>, which trusts one hop.
+    /// </summary>
+    public string? TrustedProxies { get; set; }
+
     /// <summary>Per-address limits on what can be done without a key or a sign-in.</summary>
     public FiGet.Http.RateLimitOptions RateLimits { get; set; } = new();
 

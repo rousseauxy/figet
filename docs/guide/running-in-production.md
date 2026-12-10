@@ -14,6 +14,14 @@ server other people rely on, these are the settings that matter. Every key below
   proxy may be able to reach the container's port: a network policy, or a port that is not published. When requests
   arrive with `X-Forwarded-Proto: https` but FiGet would build `http://` addresses, it logs a warning once: current NuGet
   clients refuse `http://` resources under an `https://` source.
+- **More than one proxy in a row** - a load balancer in front of a cluster's router, say - needs
+  **`FiGet:TrustedProxies`** as well. The switch above trusts one hop, the last `X-Forwarded-For` entry, and behind two
+  proxies that entry is the first proxy: every audit entry, rate limit and feed network then sees the load balancer's
+  address. List every proxy between the client and FiGet, the one that connects to the container included, as addresses
+  or CIDR ranges (`FiGet__TrustedProxies="192.0.2.10, 10.128.0.0/14"`). FiGet follows `X-Forwarded-For` back from the
+  right to the first address that is not listed, which is the client. The first proxy must add `X-Forwarded-For` (on a
+  load balancer this is often a setting of its HTTP profile), or there is no client address to find. Leave out a hop and
+  the address recorded is that hop's, which tells you what to add.
 - **The proxy's body limit** must be at least `FiGet:Limits:MaxAssetSizeMB` (1024 MB by default), or large uploads are
   refused before they reach FiGet.
 

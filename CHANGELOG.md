@@ -16,6 +16,10 @@ No migration, no new setting.
   50 packages of every kind after it was fetched, so a page held only the matching ones among those 50 and "of 91"
   still counted every package. It is now part of the query: the total is the number of local (or cached) packages,
   and each page fills to 50 with them.
+- **The client's address behind more than one proxy.** New setting `FiGet:TrustedProxies`: the proxies in front, as
+  addresses and CIDR ranges. With a load balancer in front of a cluster's router, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`
+  trusts one hop, so the audit log, the rate limits and a feed's allowed networks all saw the load balancer's address
+  for every request. With every hop listed, the address is the client's. Nothing changes until it is set.
 
 ## 1.10.1 - 2026-12-10
 
