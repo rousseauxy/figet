@@ -5,9 +5,9 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
-## 1.10.2 - 2026-12-10
+## 1.10.2 - 2026-12-11
 
-No migration, no new setting.
+No migration. One new setting, optional: `FiGet:TrustedProxies`.
 
 - **Release notes in "What's new" fit on one line.** A row shows the first line of its notes, cut with an ellipsis;
   clicking it opens the notes in full, and clicking again folds them away. The package, versions and date stay on the
