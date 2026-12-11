@@ -58,6 +58,53 @@ public sealed class AuditCallerBehindProxyTests(ForwardedHeadersServerFixture se
     }
 }
 
+/// <summary>A load balancer, then a cluster's router, listed as trusted; the test client is the router.</summary>
+public sealed class TrustedProxiesServerFixture() : FiGetServerFixture(TestDatabase.Sqlite)
+{
+    protected override void Configure(IWebHostBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.UseSetting("FiGet:TrustedProxies", "127.0.0.1, ::1, 10.34.15.0/24");
+    }
+}
+
+/// <summary>The same list with the framework's switch on as well, as a deployment that had the switch adds the list.</summary>
+public sealed class TrustedProxiesWithSwitchServerFixture() : FiGetServerFixture(TestDatabase.Sqlite)
+{
+    protected override void Configure(IWebHostBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.UseSetting("ForwardedHeaders_Enabled", "true");
+        builder.UseSetting("FiGet:TrustedProxies", "127.0.0.1, ::1, 10.34.15.0/24");
+    }
+}
+
+/// <summary>
+/// Behind two proxies the one-hop switch recorded the load balancer for every request. With both listed, the caller is
+/// the first address from the right that is not a listed proxy, and what the client wrote left of it is never reached.
+/// </summary>
+public abstract class AuditCallerBehindTwoProxiesTests(FiGetServerFixture server)
+{
+    [Fact]
+    public async Task The_caller_is_the_client_the_load_balancer_saw()
+    {
+        using var client = server.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/nuget/public/v3/index.json");
+        request.Headers.Add("X-NuGet-ApiKey", "figet_not_a_key_" + Guid.NewGuid().ToString("N")[..8]);
+        request.Headers.Add("X-Forwarded-For", "198.51.100.9, 172.30.0.57, 10.34.15.4");
+        HttpAssert.Status(HttpStatusCode.OK, await client.SendAsync(request));
+
+        var entry = await AuditWait.ForAsync(server, "token.refused");
+        Assert.Equal("172.30.0.57", entry.Caller);
+    }
+}
+
+public sealed class AuditCallerTrustedProxiesTests(TrustedProxiesServerFixture server)
+    : AuditCallerBehindTwoProxiesTests(server), IClassFixture<TrustedProxiesServerFixture>;
+
+public sealed class AuditCallerTrustedProxiesWithSwitchTests(TrustedProxiesWithSwitchServerFixture server)
+    : AuditCallerBehindTwoProxiesTests(server), IClassFixture<TrustedProxiesWithSwitchServerFixture>;
+
 internal static class AuditWait
 {
     /// <summary>

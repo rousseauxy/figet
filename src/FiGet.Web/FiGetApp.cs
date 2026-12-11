@@ -100,6 +100,10 @@ public static class FiGetApp
             limits.SignInAttemptsPerMinute = figet.Value.RateLimits.SignInAttemptsPerMinute;
         });
         services.AddSingleton<RequestRateLimits>();
+        // After the framework's own setup, which the ASPNETCORE_FORWARDEDHEADERS_ENABLED switch drives: a list replaces
+        // what that switch trusts, and its middleware - when the switch is on - then runs with the list.
+        services.AddOptions<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>().PostConfigure<IOptions<FiGetOptions>>((forwarded, figet) =>
+            TrustedProxies.Apply(forwarded, figet.Value.TrustedProxies));
         services.AddOptions<UploadOptions>().Configure<IOptions<FiGetOptions>>((upload, figet) =>
         {
             upload.MaxPackageSizeBytes = figet.Value.Limits.MaxPackageSizeMB * 1024L * 1024L;
@@ -331,6 +335,16 @@ public static class FiGetApp
     public static async Task<WebApplication> BuildAsync(WebApplicationBuilder builder)
     {
         var app = builder.Build();
+
+        // The client's address, first, so everything after - rate limits, feed networks, the audit log - sees the same
+        // one. With the framework's switch on its own middleware already runs ahead of this pipeline, with the same
+        // options; reading them here also stops the start on a list that does not parse.
+        var forwarded = app.Services.GetRequiredService<IOptions<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>>().Value;
+        if (!string.IsNullOrWhiteSpace(app.Services.GetRequiredService<IOptions<FiGetOptions>>().Value.TrustedProxies)
+            && !string.Equals(app.Configuration["FORWARDEDHEADERS_ENABLED"], "true", StringComparison.OrdinalIgnoreCase))
+        {
+            app.UseForwardedHeaders(forwarded);
+        }
 
         // First, so it wraps everything written for these paths. Browser pages are not compressed here: they are
         // small, and the interactive runtime's own traffic is not HTTP bodies.
