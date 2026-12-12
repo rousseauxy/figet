@@ -14,10 +14,10 @@
     <!-- Never referenced directly either: Microsoft.IdentityModel (under OpenIdConnect) brings 10.0.2, open to
          CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, 2026-12-10). The 11.0.1 runtime is patched; this lifts the package. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
-    <PackageVersion Include="NuGet.Packaging" Version="8.0.0" />
-    <PackageVersion Include="NuGet.Protocol" Version="8.0.0" />
+    <PackageVersion Include="NuGet.Packaging" Version="8.0.1" />
+    <PackageVersion Include="NuGet.Protocol" Version="8.0.1" />
     <!-- Referenced directly by FiGet.Domain: version comparison is the domain, not a detail. -->
-    <PackageVersion Include="NuGet.Versioning" Version="8.0.0" />
+    <PackageVersion Include="NuGet.Versioning" Version="8.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
