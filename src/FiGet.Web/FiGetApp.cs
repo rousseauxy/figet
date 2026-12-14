@@ -346,6 +346,19 @@ public static class FiGetApp
             app.UseForwardedHeaders(forwarded);
         }
 
+        // An IPv4 client as plain IPv4. A dual-stack listener, or a proxy that writes the form, hands over ::ffff:10.1.2.3;
+        // the audit log, the request log and the rate limits then held a form nobody filters or compares with a firewall
+        // log. After the forwarded headers, so it is the client's address that is put right, whichever hop wrote it.
+        app.Use((context, next) =>
+        {
+            if (context.Connection.RemoteIpAddress is { IsIPv4MappedToIPv6: true } mapped)
+            {
+                context.Connection.RemoteIpAddress = mapped.MapToIPv4();
+            }
+
+            return next(context);
+        });
+
         // First, so it wraps everything written for these paths. Browser pages are not compressed here: they are
         // small, and the interactive runtime's own traffic is not HTTP bodies.
         // Pages may not be framed by another site, and nothing on them is sniffed into another type. Protocol answers and

@@ -65,7 +65,7 @@ else
     <div class="fg-table-wrap">
         <table class="fg-table fg-audit">
             <thead>
-                <tr><th>When (UTC)</th><th>Event</th><th>Subject</th><th>Who</th><th>Feed</th><th>Detail</th><th>From</th></tr>
+                <tr><th>When (UTC)</th><th>Event</th><th>Subject and detail</th><th>Who</th><th>Feed</th><th>From</th></tr>
             </thead>
             <tbody>
                 @foreach (var entry in entries)
@@ -73,10 +73,17 @@ else
                     <tr>
                         <td class="fg-num fg-nowrap">@entry.WhenUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</td>
                         <td><a class="fg-badge @BadgeFor(entry.Action)" href="@Link(action: entry.Action)">@entry.Action</a></td>
-                        <td>@entry.Subject</td>
+                        @* The detail sits under its subject instead of in a column of its own: as the last of seven
+                           columns it was squeezed to a sliver and the table scrolled sideways. *@
+                        <td class="fg-audit-subject">
+                            <div>@entry.Subject</div>
+                            @if (!string.IsNullOrEmpty(entry.Detail))
+                            {
+                                <div class="fg-small fg-muted fg-audit-detail">@entry.Detail</div>
+                            }
+                        </td>
                         <td>@if (entry.Actor.Contains(':')) { <a href="@Link(actor: entry.Actor)">@entry.Actor</a> } else { @entry.Actor }</td>
                         <td>@if (entry.Feed is not null) { <a href="@Link(feed: entry.Feed)">@entry.Feed</a> }</td>
-                        <td class="fg-small fg-muted fg-audit-detail">@entry.Detail</td>
                         <td class="fg-small fg-muted fg-nowrap">@entry.Caller</td>
                     </tr>
                 }

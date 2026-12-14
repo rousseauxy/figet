@@ -47,22 +47,29 @@
         the database beside it. A feed can also carry its own address; that is how one webhook per channel is done.
     </p>
 
-    <EditForm Model="Input!" FormName="webhook" OnValidSubmit="SaveAsync" method="post" class="fg-form">
+    <EditForm Model="Input!" FormName="webhook" OnValidSubmit="SaveAsync" method="post" class="fg-form" id="webhook-form">
         <div class="fg-field">
             <label for="webhook-url">Webhook address</label>
             <InputText id="webhook-url" type="password" autocomplete="off" @bind-Value="Input!.Url" placeholder="https://receiver.example/hooks/..." />
             <span class="fg-small fg-muted">Empty clears it, and the server falls back to <code>FiGet:Changes:Webhook:Url</code> if that is set.</span>
         </div>
-        <button type="submit" class="fg-btn fg-btn-primary">Save address</button>
     </EditForm>
 
+    @* The save button stands outside its form (form="webhook-form") so the test report - a form of its own, which
+       cannot nest inside the webhook's - sits beside it on one row, as a button of the same size. *@
+    <div class="fg-form-actions">
+        <button type="submit" form="webhook-form" class="fg-btn fg-btn-primary">Save address</button>
+        @if (host.Length > 0)
+        {
+            <form method="post" action="/admin/changes/test">
+                <AntiforgeryToken />
+                <button type="submit" class="fg-btn">Send a test report</button>
+            </form>
+        }
+    </div>
     @if (host.Length > 0)
     {
-        <form method="post" action="/admin/changes/test">
-            <AntiforgeryToken />
-            <button type="submit" class="fg-btn fg-btn-sm">Send a test report</button>
-            <span class="fg-small fg-muted">Posts one report for the first feed that has something to say, so you can prove the receiver works without reading the address back.</span>
-        </form>
+        <p class="fg-small fg-muted fg-form-actions-note">The test posts one report for the first feed that has something to say, so you can prove the receiver works without reading the address back.</p>
     }
 </section>
 
