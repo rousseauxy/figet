@@ -94,8 +94,26 @@ public abstract class AuditCallerBehindTwoProxiesTests(FiGetServerFixture server
         request.Headers.Add("X-Forwarded-For", "198.51.100.9, 172.30.0.57, 10.34.15.4");
         HttpAssert.Status(HttpStatusCode.OK, await client.SendAsync(request));
 
-        var entry = await AuditWait.ForAsync(server, "token.refused");
+        var entry = await AuditWait.ForAsync(server, "token.refused", caller: "172.30.0.57");
         Assert.Equal("172.30.0.57", entry.Caller);
+    }
+
+    /// <summary>
+    /// Hops written in the IPv4-mapped IPv6 form, as a dual-stack hop does: a listed IPv4 range still matches the mapped
+    /// proxy, and the caller is recorded as plain IPv4 (FG-72: it read ::ffff:10.x.x.x on 1.10.2).
+    /// </summary>
+    [Fact]
+    public async Task A_mapped_client_and_proxy_give_a_plain_IPv4_caller()
+    {
+        using var client = server.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/nuget/public/v3/index.json");
+        request.Headers.Add("X-NuGet-ApiKey", "figet_not_a_key_" + Guid.NewGuid().ToString("N")[..8]);
+        request.Headers.Add("X-Forwarded-For", "198.51.100.9, ::ffff:172.30.0.58, ::ffff:10.34.15.4");
+        HttpAssert.Status(HttpStatusCode.OK, await client.SendAsync(request));
+
+        // Waits for this caller's entry: the sibling test's refusal is written in the background and can be the newest.
+        var entry = await AuditWait.ForAsync(server, "token.refused", caller: "172.30.0.58");
+        Assert.Equal("172.30.0.58", entry.Caller);
     }
 }
 
@@ -112,7 +130,7 @@ internal static class AuditWait
     /// takes whichever entry is newest - and the classes sharing a server run in parallel, so on a busy run that is a
     /// sibling's. It fails about one run in four otherwise, which is the worst frequency a test can have.
     /// </summary>
-    public static async Task<AuditEntry> ForAsync(FiGetServerFixture server, string action, string? subject = null)
+    public static async Task<AuditEntry> ForAsync(FiGetServerFixture server, string action, string? subject = null, string? caller = null)
     {
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (true)
@@ -121,16 +139,16 @@ internal static class AuditWait
             {
                 var entries = await scope.ServiceProvider.GetRequiredService<IAuditStore>()
                     .QueryAsync(new AuditQuery(action, null, null, null, null, null, 50), CancellationToken.None);
-                var found = subject is null
-                    ? (entries.Count > 0 ? entries[0] : null)
-                    : entries.FirstOrDefault(e => string.Equals(e.Subject, subject, StringComparison.Ordinal));
+                var found = entries.FirstOrDefault(e =>
+                    (subject is null || string.Equals(e.Subject, subject, StringComparison.Ordinal))
+                    && (caller is null || string.Equals(e.Caller, caller, StringComparison.Ordinal)));
                 if (found is not null)
                 {
                     return found;
                 }
             }
 
-            Assert.True(DateTime.UtcNow < deadline, $"No audit entry '{action}'{(subject is null ? "" : $" for '{subject}'")} within ten seconds.");
+            Assert.True(DateTime.UtcNow < deadline, $"No audit entry '{action}'{(subject is null ? "" : $" for '{subject}'")}{(caller is null ? "" : $" from '{caller}'")} within ten seconds.");
             await Task.Delay(200);
         }
     }
