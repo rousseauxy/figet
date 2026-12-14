@@ -1400,7 +1400,11 @@ h2 + .fg-panel { margin-top: 0.5rem; }
 .fg-audit-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1rem; align-items: end; margin-bottom: 1rem; }
 .fg-audit-filters .fg-field { margin-bottom: 0.9rem; }
 .fg-audit-filter-actions { display: flex; gap: 0.5rem; padding-bottom: 0.9rem; }
-.fg-table td.fg-audit-detail { min-width: 12rem; max-width: 26rem; white-space: normal; overflow-wrap: anywhere; }
+/* The audit table fits its panel: subject and detail share the one wide column and wrap at spaces, a long token
+   (a host, a token id) breaks where it must; the other columns keep to one line and take only what they need. */
+.fg-audit td { vertical-align: top; }
+.fg-table td.fg-audit-subject { width: 100%; min-width: 18rem; white-space: normal; overflow-wrap: anywhere; }
+.fg-audit-detail { margin-top: 0.15rem; }
 input[type=date] { color-scheme: inherit; }
 .fg-nowrap { white-space: nowrap; }
 
