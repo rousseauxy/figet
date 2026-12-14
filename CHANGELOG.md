@@ -5,6 +5,17 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
+## 1.10.3 - 2026-12-14
+
+No migration, no new setting.
+
+- **An IPv4 client's address is plain IPv4.** Since 1.10.2 takes the client from `X-Forwarded-For`, the audit log
+  showed IPv4 callers in the IPv4-mapped IPv6 form (`::ffff:10.1.2.3`), and so did the request log and the rate
+  limits. The address is now turned back into IPv4 before anything reads it. Entries written before stay as they are.
+- **The audit log fits its panel.** The detail of an entry sits under its subject instead of in a column of its own,
+  which was squeezed to a sliver and made the table scroll sideways.
+- **"Send a test report" sits beside "Save address"**, at the same size, with its explanation on a line below.
+
 ## 1.10.2 - 2026-12-11
 
 No migration. One new setting, optional: `FiGet:TrustedProxies`.
