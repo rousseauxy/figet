@@ -1117,6 +1117,7 @@ h2 + .fg-panel { margin-top: 0.5rem; }
 
 /* A row of buttons under a form, when one of them belongs to another form (form="...") or opens a dialog. */
 .fg-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.75rem; }
+.fg-form-actions-note { margin: 0.4rem 0 0; }
 
 /* A modal dialog - the password change on the profile - centred over a darkened page. The browser centres a dialog opened
    with showModal() and draws the backdrop; this only gives both the site's look. */
