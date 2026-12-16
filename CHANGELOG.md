@@ -5,6 +5,15 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
+## 1.10.4 - 2026-12-16
+
+No migration, no new setting, no code change: the image is rebuilt on the runtime base image republished on
+2026-12-15.
+
+- **glibc 2.43-2ubuntu2.8 and gcc 16-20260322-1ubuntu1.1 in the image.** They fix CVE-2026-136270 (glibc, high) and
+  CVE-2026-102010 (gcc runtime libraries), which every image from 1.10.0 to 1.10.3 carried. The base image's remaining
+  findings have no fixed package yet.
+
 ## 1.10.3 - 2026-12-14
 
 No migration, no new setting.
