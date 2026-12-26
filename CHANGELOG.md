@@ -5,6 +5,14 @@ once its section is written. Releases up to 1.7.1 have their notes on the GitHub
 
 Images: `ghcr.io/rousseauxy/figet:<version>`, `linux/amd64` and `linux/arm64`.
 
+## 1.10.5 - 2026-12-26
+
+No migration, no new setting, no code change: dependency updates.
+
+- **YamlDotNet 18.1.2.** It fixes CVE-2026-142212 (high, GHSA-r5w3-c3gf-w53h): a small crafted YAML document could
+  exhaust the stack and end the process.
+- **OpenTelemetry 1.22.0**, from 1.21.0.
+
 ## 1.10.4 - 2026-12-16
 
 No migration, no new setting, no code change: the image is rebuilt on the runtime base image republished on
